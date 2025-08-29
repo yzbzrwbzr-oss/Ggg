@@ -1,0 +1,179 @@
+local Players, RunService = game:GetService("Players"), game:GetService("RunService")
+local player = Players.LocalPlayer
+local correctKey = "HACKFORNOOBS"
+local speed, flying, flyConnection = 1.5, false, nil
+local savedSpeed = speed
+
+local function startFlying()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local humanoid = char:WaitForChild("Humanoid")
+    if flyConnection then flyConnection:Disconnect() end
+    flyConnection = RunService.Heartbeat:Connect(function()
+        if humanoid.MoveDirection.Magnitude > 0 then
+            char:TranslateBy(humanoid.MoveDirection * (speed / 16))
+        end
+    end)
+end
+
+local function stopFlying()
+    if flyConnection then flyConnection:Disconnect() end
+    flyConnection = nil
+end
+
+local function monitorTools(char)
+    local function updateSpeed()
+        local backpack = player:WaitForChild("Backpack")
+        if backpack:FindFirstChildOfClass("Tool") or char:FindFirstChildOfClass("Tool") then
+            speed = 0.92
+        else
+            speed = savedSpeed
+        end
+    end
+
+    char.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") then
+            updateSpeed()
+        end
+    end)
+
+    char.ChildRemoved:Connect(function(child)
+        if child:IsA("Tool") then
+            updateSpeed()
+        end
+    end)
+
+    player.Backpack.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") then
+            updateSpeed()
+        end
+    end)
+
+    player.Backpack.ChildRemoved:Connect(function(child)
+        if child:IsA("Tool") then
+            updateSpeed()
+        end
+    end)
+end
+
+local function createFlyGUI()
+    local gui = player:WaitForChild("PlayerGui"):FindFirstChild("FlyGUI")
+    if gui then gui:Destroy() end
+
+    gui = Instance.new("ScreenGui", player.PlayerGui)
+    gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn = "FlyGUI", true, false
+
+    local function createButton(name, text, size, pos, parent)
+        local btn = Instance.new("TextButton", parent)
+        btn.Name, btn.Text, btn.Size, btn.Position = name, text, size, pos
+        btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        btn.TextColor3, btn.TextScaled = Color3.new(1, 1, 1), true
+        return btn
+    end
+
+    local toggleBtn = createButton("Toggle", "≡", UDim2.new(0, 50, 0, 50), UDim2.new(0, 10, 0, 10), gui)
+    local frame = Instance.new("Frame", gui)
+    frame.Size, frame.Position, frame.Visible = UDim2.new(0, 200, 0, 170), UDim2.new(0, 10, 0, 70), false
+    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+
+    local flyBtn = createButton("Fly", "FLY", UDim2.new(0, 100, 0, 30), UDim2.new(0, 50, 0, 10), frame)
+    local plus = createButton("Plus", "+", UDim2.new(0, 30, 0, 30), UDim2.new(0, 140, 0, 50), frame)
+    local minus = createButton("Minus", "-", UDim2.new(0, 30, 0, 30), UDim2.new(0, 30, 0, 50), frame)
+
+    local speedLabel = Instance.new("TextLabel", frame)
+    speedLabel.Size, speedLabel.Position = UDim2.new(0, 40, 0, 30), UDim2.new(0, 80, 0, 50)
+    speedLabel.TextColor3, speedLabel.BackgroundTransparency, speedLabel.Text = Color3.new(1, 1, 1), 1, string.format("%.2f", speed)
+
+    local nameLabel = Instance.new("TextLabel", frame)
+    nameLabel.Size, nameLabel.Position = UDim2.new(0, 180, 0, 25), UDim2.new(0, 10, 0, 115)
+    nameLabel.BackgroundTransparency, nameLabel.TextScaled, nameLabel.Font = 1, true, Enum.Font.SourceSansBold
+    nameLabel.Text = "tiktok_(q1hol)"
+
+    coroutine.wrap(function()
+        while true do
+            for h = 0, 1, 0.02 do
+                nameLabel.TextColor3 = Color3.fromHSV(h, 1, 1)
+                wait(0.05)
+            end
+        end
+    end)()
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        frame.Visible = not frame.Visible
+    end)
+
+    plus.MouseButton1Click:Connect(function()
+        savedSpeed += 0.05
+        if not player.Character:FindFirstChildOfClass("Tool") and not player.Backpack:FindFirstChildOfClass("Tool") then
+            speed = savedSpeed
+        end
+        speedLabel.Text = string.format("%.2f", savedSpeed)
+    end)
+
+    minus.MouseButton1Click:Connect(function()
+        savedSpeed = math.max(0.05, savedSpeed - 0.05)
+        if not player.Character:FindFirstChildOfClass("Tool") and not player.Backpack:FindFirstChildOfClass("Tool") then
+            speed = savedSpeed
+        end
+        speedLabel.Text = string.format("%.2f", savedSpeed)
+    end)
+
+    flyBtn.MouseButton1Click:Connect(function()
+        if not flying then
+            flying = true
+            startFlying()
+        else
+            flying = false
+            stopFlying()
+        end
+    end)
+end
+
+local function checkKeyAndStart()
+    local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+    gui.Name = "KeyGUI"
+
+    local frame = Instance.new("Frame", gui)
+    frame.Size = UDim2.new(0, 300, 0, 150)
+    frame.Position = UDim2.new(0.5, -150, 0.5, -75)
+    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+
+    local input = Instance.new("TextBox", frame)
+    input.PlaceholderText = "Enter Key"
+    input.Size = UDim2.new(0, 260, 0, 40)
+    input.Position = UDim2.new(0, 20, 0, 20)
+    input.TextScaled, input.Text = true, ""
+
+    local status = Instance.new("TextLabel", frame)
+    status.Size, status.Position = UDim2.new(0, 260, 0, 30), UDim2.new(0, 20, 0, 65)
+    status.BackgroundTransparency, status.TextColor3 = 1, Color3.new(1, 0, 0)
+    status.Text = ""
+
+    local submit = Instance.new("TextButton", frame)
+    submit.Text = "Submit"
+    submit.Size, submit.Position = UDim2.new(0, 260, 0, 30), UDim2.new(0, 20, 0, 100)
+
+    submit.MouseButton1Click:Connect(function()
+        if input.Text == correctKey then
+            gui:Destroy()
+            createFlyGUI()
+            local char = player.Character or player.CharacterAdded:Wait()
+            monitorTools(char)
+        else
+            status.Text = "Wrong key. Try again."
+        end
+    end)
+end
+
+checkKeyAndStart()
+
+player.CharacterAdded:Connect(function(char)
+    wait(1)
+    local gui = player:FindFirstChild("PlayerGui")
+    if gui and not gui:FindFirstChild("FlyGUI") then
+        createFlyGUI()
+    end
+    if flying then
+        startFlying()
+    end
+    monitorTools(char)
+end)
